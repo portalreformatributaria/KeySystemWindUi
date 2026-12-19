@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sua key</title>
+<style>
+  :root {
+    --fundo: #14161c;
+    --painel: #1d2029;
+    --linha: #2f3441;
+    --texto: #e8e6df;
+    --suave: #9a9fae;
+    --ouro: #f2c14e;
+    --erro: #ff7a70;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--fundo);
+    color: var(--texto);
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    display: flex; align-items: center; justify-content: center;
+    padding: 20px;
+  }
+  main {
+    width: 100%; max-width: 440px;
+    background: var(--painel);
+    border: 1px solid var(--linha);
+    border-radius: 14px;
+    padding: 28px 24px;
+  }
+  h1 { font-size: 1.35rem; margin: 0 0 6px; font-weight: 650; }
+  p { margin: 0 0 20px; color: var(--suave); line-height: 1.5; font-size: .95rem; }
+  .digitos { display: flex; gap: 8px; margin-bottom: 20px; }
+  .digito {
+    flex: 1; aspect-ratio: 3 / 4; max-height: 76px;
+    display: flex; align-items: center; justify-content: center;
+    font: 700 1.9rem ui-monospace, "Cascadia Mono", Menlo, monospace;
+    color: var(--ouro);
+    background: var(--fundo);
+    border: 1px solid var(--linha);
+    border-radius: 8px;
+  }
+  button {
+    width: 100%; padding: 13px;
+    font: 600 1rem inherit; font-family: inherit;
+    color: #1a1605; background: var(--ouro);
+    border: 0; border-radius: 8px; cursor: pointer;
+  }
+  button:focus-visible { outline: 3px solid var(--texto); outline-offset: 2px; }
+  button:active { transform: translateY(1px); }
+  .aviso { margin: 16px 0 0; font-size: .85rem; color: var(--suave); }
+  .erro h1 { color: var(--erro); }
+  [hidden] { display: none; }
+</style>
+</head>
+<body>
+<main>
+  <section id="ok" hidden>
+    <h1>Sua key está pronta</h1>
+    <p>Copie os 6 dígitos e cole na janela de verificação do hub, dentro do jogo.</p>
+    <div class="digitos" id="digitos" aria-label="Key de 6 dígitos"></div>
+    <button id="copiar" type="button">Copiar key</button>
+    <p class="aviso">Esta key vale só para a sua conta. Não adianta compartilhar.</p>
+  </section>
+
+  <section id="erro" class="erro" hidden>
+    <h1>Link inválido</h1>
+    <p>Volte ao jogo, abra a janela de key do hub e clique em “Copiar link da key” de novo.</p>
+  </section>
+</main>
+
+<script>
+  // TROQUE: precisa ser IGUAL ao CONFIG.Salt do script Lua
+  const SALT = "TROQUE_ESSE_SEGREDO";
+
+  // Mesma conta do Lua: h = (h * 31 + byte) % 1000000
+  function gerarKey(uid, sid) {
+    const texto = uid + sid + SALT;
+    let h = 7;
+    for (let i = 0; i < texto.length; i++) {
+      h = (h * 31 + texto.charCodeAt(i)) % 1000000;
+    }
+    return String(h).padStart(6, "0");
+  }
+
+  const params = new URLSearchParams(location.search);
+  const uid = params.get("uid") || "";
+  const sid = params.get("sid") || "";
+
+  if (/^\d{1,20}$/.test(uid) && /^[a-z]{12}$/.test(sid)) {
+    const key = gerarKey(uid, sid);
+    const caixa = document.getElementById("digitos");
+    for (const d of key) {
+      const el = document.createElement("div");
+      el.className = "digito";
+      el.textContent = d;
+      caixa.appendChild(el);
+    }
+    document.getElementById("ok").hidden = false;
+
+    const botao = document.getElementById("copiar");
+    botao.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(key);
+        botao.textContent = "Key copiada";
+      } catch (e) {
+        botao.textContent = "Selecione e copie: " + key;
+      }
+      setTimeout(() => (botao.textContent = "Copiar key"), 2500);
+    });
+  } else {
+    document.getElementById("erro").hidden = false;
+  }
+</script>
+</body>
+</html>
